@@ -128,7 +128,7 @@ async function main() {
 
   await scenario('healthz reports the supported migration', async () => {
     assert.equal(health.status, 'ok');
-    assert.equal(health.migration, '20260905T126412-integrations');
+    assert.equal(health.migration, '20261118T230128-base-forms-calendar');
   });
 
   let adminToken;
@@ -200,6 +200,29 @@ async function main() {
     const n = await db.query('SELECT name FROM users WHERE LOWER(email) = $1', [NEW]);
     assert.equal(n.rowCount, 1);
     assert.equal(n.rows[0].name, 'New Person');
+  });
+
+  await scenario("(b3) a new user gets the workspace's default locale (Docmost 0.98), an unsupported one falls back to en-US", async () => {
+    const original = (await db.query('SELECT settings FROM workspaces LIMIT 1')).rows[0].settings;
+    const setLocale = (l) =>
+      db.query(
+        "UPDATE workspaces SET settings = COALESCE(settings, '{}'::jsonb) || jsonb_build_object('defaultLocale', $1::text)",
+        [l],
+      );
+    try {
+      await setLocale('de-DE');
+      let r = await ssoSignIn({ sub: 'loc1', email: 'locale.de@example.com', email_verified: true, name: 'De' });
+      assert.equal(r.status, 302, r.body);
+      await setLocale('xx-XX');
+      r = await ssoSignIn({ sub: 'loc2', email: 'locale.xx@example.com', email_verified: true, name: 'Xx' });
+      assert.equal(r.status, 302, r.body);
+      const rows = (await db.query("SELECT email, locale FROM users WHERE email LIKE 'locale.%@example.com'")).rows;
+      const byEmail = Object.fromEntries(rows.map((x) => [x.email, x.locale]));
+      assert.equal(byEmail['locale.de@example.com'], 'de-DE');
+      assert.equal(byEmail['locale.xx@example.com'], 'en-US');
+    } finally {
+      await db.query('UPDATE workspaces SET settings = $1::jsonb', [original]);
+    }
   });
 
   await scenario('(c) a non-allowed domain is refused with a plain page and no user', async () => {
