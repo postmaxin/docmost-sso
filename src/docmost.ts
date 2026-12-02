@@ -1,9 +1,10 @@
 // Everything the shim writes to or reads from Docmost's database.
 //
-// The behaviour mirrors Docmost v0.96.0 (reimplemented, not copied):
+// The behaviour mirrors Docmost v0.98.0 (reimplemented, not copied):
 //  - new user = SignupService.signup: users row (lower-cased email, bcrypt
-//    password hash, locale en-US, last_login_at now, the workspace's default
-//    page edit mode in settings), role = workspaces.default_role
+//    password hash, locale = the workspace's default locale if it is a supported
+//    one, else en-US, last_login_at now, the workspace's default page edit mode
+//    in settings), role = workspaces.default_role
 //    (WorkspaceService.addUserToWorkspace), membership of the workspace's
 //    `is_default` group (GroupUserRepo.addUserToDefaultGroup), one transaction;
 //  - sign-in = AuthService.login + SessionService.createSessionAndToken:
@@ -29,6 +30,17 @@ export const SUPPORTED_MIGRATIONS: ReadonlySet<string> = new Set([
   // `integration_connections`; v0.97.0's sign-up, session and group code differs
   // from v0.96.0's only by websocket disconnects on revoke.
   '20260905T126412-integrations',
+  // Docmost v0.98.0. Eleven migrations, none touching `users`, `groups`,
+  // `group_users`, `user_sessions` or `workspaces`' columns the shim uses. The
+  // only sign-up change is that new users get the workspace's `defaultLocale`
+  // setting as their locale; session, JWT and login code are unchanged.
+  '20261118T230128-base-forms-calendar',
+]);
+
+/** Docmost's SUPPORTED_LOCALES (workspace.constants.ts, v0.98.0). */
+const SUPPORTED_LOCALES: ReadonlySet<string> = new Set([
+  'en-US', 'es-ES', 'de-DE', 'fr-FR', 'nl-NL', 'pt-BR',
+  'it-IT', 'ja-JP', 'ko-KR', 'uk-UA', 'ru-RU', 'zh-CN',
 ]);
 
 /** Kysely's default migration table (Docmost does not override it). */
@@ -173,9 +185,9 @@ async function signInTx(
         `INSERT INTO users
            (name, email, password, locale, role, workspace_id, last_login_at,
             email_verified_at, settings)
-         VALUES ($1, $2, $3, 'en-US', $4, $5, now(), now(), $6::jsonb)
+         VALUES ($1, $2, $3, $7, $4, $5, now(), now(), $6::jsonb)
          RETURNING id, email`,
-        [name, input.email, unusablePasswordHash, workspace.default_role, workspace.id, settings],
+        [name, input.email, unusablePasswordHash, workspace.default_role, workspace.id, settings, defaultLocale(workspace.settings)],
       );
       userId = ins.rows[0]!.id;
       email = ins.rows[0]!.email;
@@ -214,4 +226,9 @@ async function signInTx(
 function defaultPageEditMode(settings: unknown): 'read' | 'edit' | undefined {
   const mode = (settings as { defaultPageEditMode?: unknown } | null)?.defaultPageEditMode;
   return mode === 'read' || mode === 'edit' ? mode : undefined;
+}
+
+function defaultLocale(settings: unknown): string {
+  const locale = (settings as { defaultLocale?: unknown } | null)?.defaultLocale;
+  return typeof locale === 'string' && SUPPORTED_LOCALES.has(locale) ? locale : 'en-US';
 }
