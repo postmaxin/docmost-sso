@@ -35,6 +35,11 @@ export const SUPPORTED_MIGRATIONS: ReadonlySet<string> = new Set([
   // only sign-up change is that new users get the workspace's `defaultLocale`
   // setting as their locale; session, JWT and login code are unchanged.
   '20261118T230128-base-forms-calendar',
+  // Docmost v0.98.2. Four more migrations (`oauth_tokens`, `base_row_links`,
+  // `spaces`, `attachments` and new diagram tables), none touching a table the
+  // shim uses. Sign-up, session, JWT and login code are unchanged from v0.98.0;
+  // the seat accounting added to user activation is not part of sign-up.
+  '20261129T011117-diagram-attachments',
 ]);
 
 /** Docmost's SUPPORTED_LOCALES (workspace.constants.ts, v0.98.0). */

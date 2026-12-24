@@ -29,7 +29,7 @@ services:
       retries: 30
 
   docmost:
-    image: docmost/docmost:0.98.0@sha256:c3bdc84767de0fc9431763523636ddfd783c35c25ef7d4a3c95c064628e78d7a
+    image: docmost/docmost:0.98.2@sha256:a1cb9a3350daeed0929217df75801962f60ad6552f471f03184eb1e5e5a438e5
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
