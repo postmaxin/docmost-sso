@@ -128,7 +128,7 @@ async function main() {
 
   await scenario('healthz reports the supported migration', async () => {
     assert.equal(health.status, 'ok');
-    assert.equal(health.migration, '20261118T230128-base-forms-calendar');
+    assert.equal(health.migration, '20261129T011117-diagram-attachments');
   });
 
   let adminToken;
