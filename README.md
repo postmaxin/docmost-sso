@@ -69,7 +69,7 @@ failed verification.
 ## Running it
 
 Images are published to GitHub Container Registry for `linux/amd64` and
-`linux/arm64`, tagged by version (`0.3.0`, `0.3`, `latest`):
+`linux/arm64`, tagged by version (`0.3.1`, `0.3`, `latest`):
 
 ```yaml
 # Next to Docmost in its docker compose file.
@@ -89,7 +89,7 @@ services:
     restart: unless-stopped
 ```
 
-For production, pin the digest too (`:0.3.0@sha256:…`). Then route
+For production, pin the digest too (`:0.3.1@sha256:…`). Then route
 `/sso/*` to it as described below. The image runs as the unprivileged
 `node` user and has a built-in health check.
 
